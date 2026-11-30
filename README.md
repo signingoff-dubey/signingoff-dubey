@@ -21,23 +21,6 @@ Open to collaborating on **AI/ML** and **Cybersecurity** projects. Reach out any
 
 ---
 
-## 🚀 Featured Projects
-
-| Project | What it does | Stack |
-|---|---|---|
-| [**Vuln-Detect-RAG**](https://github.com/signingoff-dubey/vuln-detect-rag) | Vulnerability platform over 12 scanners. RAG assistant shards evidence across Groq, Gemini and NVIDIA NIM, with a local Ollama fallback. Verifies every CVE and citation against retrieved text. | Python, FastAPI, React, ChromaDB |
-| [**Cortex**](https://github.com/signingoff-dubey/Cortex) | Persistent memory for AI agents. Tracks beliefs, confidence, contradictions and decay. AES-256-GCM at rest. | TypeScript, FastAPI, ChromaDB |
-| [**Chanakya**](https://github.com/signingoff-dubey/UNLOX-TEACHER) | Offline AI teacher. Topic, photo or PDF becomes a narrated video lesson in up to 9 languages. | Python, TypeScript, Kotlin |
-| [**NETRA**](https://github.com/signingoff-dubey/netra) | Multi-agent insider-threat detection. Traces masked traffic to a MAC address and cuts the connection. | Python, FastAPI |
-| [**Ultron (Halo-AI)**](https://github.com/signingoff-dubey/Halo-AI) | Windows desktop AI operator with wake word, screen awareness and an action mode. | TypeScript |
-| [**Agora**](https://github.com/signingoff-dubey/Agora) | Several local Ollama models reason together over one shared workspace. | JavaScript, Ollama |
-| [**Convert**](https://github.com/signingoff-dubey/convert) | Offline file converter and toolbox for Windows. Drag a file onto a radial wheel. | Electron, React, TypeScript |
-| [**Chordform**](https://github.com/signingoff-dubey/chordform) | Play chords with hand gestures in the browser. | TypeScript |
-
-More on my [repositories page](https://github.com/signingoff-dubey?tab=repositories).
-
----
-
 ## 📱 Hearthborn Studios
 
 Independent studio for minimal, privacy-first Android apps. 7 apps live on the Play Store, including:
@@ -49,11 +32,6 @@ Independent studio for minimal, privacy-first Android apps. 7 apps live on the P
 My roles: Android developer (Kotlin), UI/UX designer (Figma), and earlier software test manager.
 
 ---
-
-## 🧭 Leadership
-
-- **President**, ChipTech: Robotics and IoT Club, RV University
-- **Main Coordinator**, Kalpavikas 2.0 (13 events, 900+ participants) and Ideathon 4.0 (150+ participants)
 
 <details>
 <summary><h2>💻 Tech Stack</h2></summary>
