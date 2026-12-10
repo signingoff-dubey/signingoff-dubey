@@ -76,9 +76,67 @@ def render(cal):
     return "\n".join(out)
 
 
+def streaks(cal):
+    days = [(datetime.strptime(d["date"], "%Y-%m-%d").date(), d["contributionCount"])
+            for w in cal["weeks"] for d in w["contributionDays"]]
+    days = [(d, n) for d, n in days if d <= date.today()]
+    best = (0, None, None); run = 0; start = None
+    for d, n in days:
+        if n > 0:
+            run = run + 1 if run else 1
+            start = start if run > 1 else d
+            if run > best[0]:
+                best = (run, start, d)
+        else:
+            run = 0
+    cur = (0, None, None)
+    i = len(days) - 1
+    if i >= 0 and days[i][1] == 0:
+        i -= 1
+    end = days[i][0] if i >= 0 else None
+    n = 0
+    while i >= 0 and days[i][1] > 0:
+        n += 1; i -= 1
+    if n:
+        cur = (n, days[i + 1][0], end)
+    return best, cur
+
+
+def fmt(a, b):
+    if not a:
+        return "No streak yet"
+    f = lambda d: f"{d.strftime('%b')} {d.day}"
+    return f(a) if a == b else f"{f(a)} - {f(b)}"
+
+
+def render_stats(cal):
+    best, cur = streaks(cal)
+    cols = [(f"{cal['totalContributions']:,}", "Total contributions", "Last 12 months"),
+            (str(cur[0]), "Current streak", fmt(cur[1], cur[2])),
+            (str(best[0]), "Longest streak", fmt(best[1], best[2]))]
+    css = (".v{font-size:28px;font-weight:600;fill:#24292f}.k{font-size:13px;fill:#24292f}.s{font-size:11px;fill:#57606a}"
+           ".b{stroke:#d0d7de}@media (prefers-color-scheme:dark){.v,.k{fill:#e6edf3}.s{fill:#8b949e}.b{stroke:#30363d}}")
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="786" height="110" viewBox="0 0 786 110" role="img" '
+           f'aria-label="{cal["totalContributions"]} contributions, current streak {cur[0]}, longest streak {best[0]}">',
+           f"<style>svg{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}}{css}</style>"]
+    w = 786 / 3
+    for i, (v, k, sub) in enumerate(cols):
+        cx = w * i + w / 2
+        if i:
+            out.append(f'<line class="b" x1="{w * i:.0f}" y1="20" x2="{w * i:.0f}" y2="90"/>')
+        out.append(f'<text class="v" x="{cx:.0f}" y="42" text-anchor="middle">{v}</text>')
+        out.append(f'<text class="k" x="{cx:.0f}" y="66" text-anchor="middle">{k}</text>')
+        out.append(f'<text class="s" x="{cx:.0f}" y="86" text-anchor="middle">{sub}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     user, token = os.environ["GH_USER"], os.environ["GH_TOKEN"]
     path = sys.argv[1] if len(sys.argv) > 1 else "assets/contributions.svg"
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    open(path, "w").write(render(fetch(user, token)))
-    print("wrote", path)
+    cal = fetch(user, token)
+    open(path, "w").write(render(cal))
+    stats = os.path.join(os.path.dirname(path) or ".", "stats.svg")
+    open(stats, "w").write(render_stats(cal))
+    print("wrote", path, stats)
