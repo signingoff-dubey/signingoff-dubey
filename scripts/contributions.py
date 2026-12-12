@@ -44,27 +44,40 @@ def fetch(login, token):
 
 import math
 
-# Top-face colour per level; side faces are the same colour darkened.
-LIGHT_TOP = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
-DARK_TOP = ["#21262d", "#0e4429", "#006d32", "#26a641", "#39d353"]
-LIGHT_BASE, DARK_BASE = ("#d0d7de", "#bcc3ca"), ("#1c2128", "#161b22")
-WV = (12.0, 3.0)   # screen step for one week
-DV = (-6.0, 7.0)   # screen step for one weekday
-MAXH, SLAB = 64, 7  # tallest bar, base thickness (px)
+# Empty day, then eight greens from quiet to busiest.
+LIGHT_TOP = ["#ebedf0", "#d3f3da", "#a6e4b3", "#74d08a", "#47b968", "#2b9c4f", "#1f7f3f", "#166231", "#0d4522"]
+DARK_TOP = ["#1f242c", "#0b3a20", "#0f572c", "#147a3a", "#1ea048", "#2ec459", "#4cdc70", "#7cee95", "#b3ffc3"]
+LIGHT_BASE, DARK_BASE = ("#d8dee4", "#c4ccd4", "#b1bac4"), ("#1b2028", "#151a21", "#0f1318")
+NL = len(LIGHT_TOP)
+WV = (12.0, 3.0)    # screen step for one week
+DV = (-6.0, 7.0)    # screen step for one weekday
+MAXH, SLAB = 64, 8  # tallest bar, base thickness (px)
+GAP = 0.09          # gap between blocks, in cells
 
 
 def shade(hex_, f):
+    """Darken (f < 1) or lighten (f > 1, towards white) a colour."""
     r, g, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
-    return "#%02x%02x%02x" % tuple(round(c * f) for c in (r, g, b))
+    if f <= 1:
+        return "#%02x%02x%02x" % tuple(round(c * f) for c in (r, g, b))
+    t = f - 1
+    return "#%02x%02x%02x" % tuple(round(c + (255 - c) * t) for c in (r, g, b))
 
 
-def palette_css(tops, base):
-    css = "".join(f".t{i}{{fill:{c}}}.a{i}{{fill:{shade(c, .78)}}}.c{i}{{fill:{shade(c, .6)}}}" for i, c in enumerate(tops))
-    return css + f".bf{{fill:{base[0]}}}.bs{{fill:{base[1]}}}"
+def theme_css(tops, base, edge_alpha):
+    """Colours as CSS so one SVG serves light and dark: gradient stops, edges, base."""
+    out = []
+    for i, c in enumerate(tops):
+        out.append(f".u{i}{{stop-color:{shade(c, 1.18)}}}.v{i}{{stop-color:{c}}}"           # top face
+                   f".w{i}{{stop-color:{shade(c, .84)}}}.x{i}{{stop-color:{shade(c, .64)}}}"  # front face
+                   f".y{i}{{stop-color:{shade(c, .62)}}}.z{i}{{stop-color:{shade(c, .44)}}}"  # side face
+                   f".e{i}{{stroke:{shade(c, 1.35)}}}")
+    out.append(f".bt{{fill:{base[0]}}}.bf{{fill:{base[1]}}}.bs{{fill:{base[2]}}}.ed{{stroke-opacity:{edge_alpha}}}")
+    return "".join(out)
 
 
 def render(cal):
-    """3D calendar: one prism per day. Height and colour use a log scale of the
+    """3D calendar: one prism per day. Height and colour follow a log scale of the
     day's count, so ordinary days spread over all levels instead of one."""
     weeks = cal["weeks"]
     nw = len(weeks)
@@ -77,20 +90,31 @@ def render(cal):
     peak = max((n for *_, n in days), default=1) or 1
     scale = lambda n: math.log1p(n) / math.log1p(peak)
     bar = lambda n: 2 if n == 0 else 4 + scale(n) ** 1.8 * (MAXH - 4)  # flatter for ordinary days
-    level = lambda n: 0 if n == 0 else min(4, 1 + int(scale(n) * 4))
+    level = lambda n: 0 if n == 0 else min(NL - 1, 1 + int(scale(n) * (NL - 1)))
     rise = max((bar(n) - x * WV[1] - y * DV[1] for x, y, _, n in days), default=0)
-    ox, oy = 24 - 7 * DV[0], 44 + max(rise, 0)
+    ox, oy = 24 - 7 * DV[0], 46 + max(rise, 0)
     width = int(ox + nw * WV[0] + 24)
-    height = int(oy + nw * WV[1] + 7 * DV[1] + SLAB + 30)
+    height = int(oy + nw * WV[1] + 7 * DV[1] + SLAB + 34)
+
     css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
            ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:10px;fill:#57606a}",
+           ".ed{fill:none;stroke-width:.7;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.16}",
+           ".glow{filter:none}",
            ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}",
            "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
            "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
-           palette_css(LIGHT_TOP, LIGHT_BASE),
-           "@media (prefers-color-scheme:dark){.h{fill:#e6edf3}.m{fill:#8b949e}" + palette_css(DARK_TOP, DARK_BASE) + "}"]
+           theme_css(LIGHT_TOP, LIGHT_BASE, .55),
+           "@media (prefers-color-scheme:dark){.h{fill:#e6edf3}.m{fill:#8b949e}.sh{fill:#000;opacity:.55}"
+           ".glow{filter:url(#glow)}" + theme_css(DARK_TOP, DARK_BASE, .35) + "}"]
+    defs = ['<filter id="soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>',
+            '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="b"/>'
+            '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>']
+    for i in range(NL):  # per-level gradients; stop colours come from the theme CSS
+        defs.append(f'<linearGradient id="gt{i}" x1="0" y1="0" x2="1" y2="1"><stop class="u{i}" offset="0"/><stop class="v{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="ga{i}" x1="0" y1="0" x2="0" y2="1"><stop class="w{i}" offset="0"/><stop class="x{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="gc{i}" x1="0" y1="0" x2="0" y2="1"><stop class="y{i}" offset="0"/><stop class="z{i}" offset="1"/></linearGradient>')
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{cal["totalContributions"]} contributions in the last year, drawn as a 3D calendar">',
-           f"<style>{''.join(css)}</style>",
+           f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>",
            f'<text class="h" x="24" y="24">{cal["totalContributions"]:,} contributions in the last year</text>']
 
     def at(x, y, up=0.0):
@@ -99,22 +123,26 @@ def render(cal):
     def pts(*ps):
         return " ".join(f"{px:.1f},{py:.1f}" for px, py in ps)
 
-    # Base slab under the whole grid.
+    # Shadow and base slab under the whole grid.
     a0, a1, a2, a3 = at(0, 0), at(nw, 0), at(nw, 7), at(0, 7)
-    down = lambda q: (q[0], q[1] + SLAB)
+    down = lambda q, k=SLAB: (q[0], q[1] + k)
+    out.append(f'<polygon class="sh" filter="url(#soft)" points="{pts(down(a0, 14), down(a1, 14), down(a2, 16), down(a3, 16))}"/>')
     out.append(f'<polygon class="bf" points="{pts(a3, a2, down(a2), down(a3))}"/>')
     out.append(f'<polygon class="bs" points="{pts(a1, a2, down(a2), down(a1))}"/>')
-    out.append(f'<polygon class="t0" points="{pts(a0, a1, a2, a3)}"/>')
+    out.append(f'<polygon class="bt" points="{pts(a0, a1, a2, a3)}"/>')
 
     for x, y, d, n in sorted(days, key=lambda c: (c[0] + c[1], c[0])):  # back to front
         lvl, h = level(n), bar(n)
-        p, pw, pd, pwd = at(x, y, h), at(x + 1, y, h), at(x, y + 1, h), at(x + 1, y + 1, h)
-        fd, fwd, fw = at(x, y + 1), at(x + 1, y + 1), at(x + 1, y)
-        attr = f' class="g" style="animation-delay:{x * 22 + y * 8}ms"' if n else ""
+        x0, y0, x1, y1 = x + GAP, y + GAP, x + 1 - GAP, y + 1 - GAP
+        p, pw, pd, pwd = at(x0, y0, h), at(x1, y0, h), at(x0, y1, h), at(x1, y1, h)
+        fd, fwd, fw = at(x0, y1), at(x1, y1), at(x1, y0)
+        cls = "g" + (" glow" if lvl >= NL - 2 else "")
+        attr = f' class="{cls}" style="animation-delay:{x * 22 + y * 8}ms"' if n else ""
         out.append(f'<g{attr}><title>{n} contribution{"s" if n != 1 else ""} on {d.isoformat()}</title>'
-                   f'<polygon class="a{lvl}" points="{pts(pd, pwd, fwd, fd)}"/>'
-                   f'<polygon class="c{lvl}" points="{pts(pw, pwd, fwd, fw)}"/>'
-                   f'<polygon class="t{lvl}" points="{pts(p, pw, pwd, pd)}"/></g>')
+                   f'<polygon fill="url(#ga{lvl})" points="{pts(pd, pwd, fwd, fd)}"/>'
+                   f'<polygon fill="url(#gc{lvl})" points="{pts(pw, pwd, fwd, fw)}"/>'
+                   f'<polygon fill="url(#gt{lvl})" points="{pts(p, pw, pwd, pd)}"/>'
+                   f'<polyline class="ed e{lvl}" points="{pts(pd, p, pw)}"/></g>')
 
     # Month names printed along the slab's front edge.
     angle = math.degrees(math.atan2(WV[1], WV[0]))
@@ -128,16 +156,16 @@ def render(cal):
         name = first.strftime("%b %Y" if first.month == 1 or x == 0 else "%b")
         out.append(f'<text class="m" transform="translate({lx + 2:.1f},{ly + SLAB + 13:.1f}) rotate({angle:.1f})">{name}</text>')
 
-    # Legend.
-    lx, ly = width - 24 - 5 * 15 - 58, 24
-    out.append(f'<text class="m" x="{lx}" y="{ly - 4}">Less</text>')
-    for i in range(5):
-        cx = lx + 28 + i * 15
-        s_ = 4 + i * 2
-        out.append(f'<polygon class="a{i}" points="{pts((cx, ly - s_), (cx + 5, ly - s_ + 2), (cx + 5, ly + 2), (cx, ly))}"/>'
-                   f'<polygon class="c{i}" points="{pts((cx + 5, ly - s_ + 2), (cx + 10, ly - s_), (cx + 10, ly), (cx + 5, ly + 2))}"/>'
-                   f'<polygon class="t{i}" points="{pts((cx, ly - s_), (cx + 5, ly - s_ - 2), (cx + 10, ly - s_), (cx + 5, ly - s_ + 2))}"/>')
-    out.append(f'<text class="m" x="{lx + 28 + 5 * 15}" y="{ly - 4}">More</text>')
+    # Legend: one small block per level.
+    step = 13
+    lx, ly = width - 24 - NL * step - 58, 26
+    out.append(f'<text class="m" x="{lx}" y="{ly - 6}">Less</text>')
+    for i in range(NL):
+        cx, s_ = lx + 28 + i * step, 3 + i * 1.6
+        out.append(f'<polygon fill="url(#ga{i})" points="{pts((cx, ly - s_), (cx + 4.5, ly - s_ + 2), (cx + 4.5, ly + 2), (cx, ly))}"/>'
+                   f'<polygon fill="url(#gc{i})" points="{pts((cx + 4.5, ly - s_ + 2), (cx + 9, ly - s_), (cx + 9, ly), (cx + 4.5, ly + 2))}"/>'
+                   f'<polygon fill="url(#gt{i})" points="{pts((cx, ly - s_), (cx + 4.5, ly - s_ - 2), (cx + 9, ly - s_), (cx + 4.5, ly - s_ + 2))}"/>')
+    out.append(f'<text class="m" x="{lx + 28 + NL * step + 2}" y="{ly - 6}">More</text>')
     out.append("</svg>")
     return "\n".join(out)
 

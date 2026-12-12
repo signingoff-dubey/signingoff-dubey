@@ -20,14 +20,9 @@ jobs:
           # Without the secret, only public contributions are drawn.
           GH_TOKEN: ${{ secrets.CONTRIB_TOKEN || secrets.GITHUB_TOKEN }}
         run: python3 -I scripts/contributions.py
-      - name: List open-source pull requests
-        env:
-          GH_USER: ${{ github.repository_owner }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 -I scripts/opensource.py
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md assets/contributions.svg assets/stats.svg
+          git add assets/contributions.svg assets/stats.svg
           git diff --cached --quiet || (git commit -m "chore: update profile stats" && git push)
