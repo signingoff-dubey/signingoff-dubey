@@ -7,7 +7,7 @@ With a personal access token that has read:user, private contributions are inclu
 when the profile setting "Private contributions" is on.
 """
 import json, os, sys, urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 QUERY = """query($login: String!) {
   user(login: $login) {
@@ -322,6 +322,128 @@ def render_languages(totals, top=6):
 
 
 
+# Areas of work from public GitHub activity: each own public repo's commits in the
+# last 12 months are split across areas by that repo's language bytes.
+AREA_OF_LANG = {
+    "Python": "Python & ML", "Jupyter Notebook": "Python & ML",
+    "TypeScript": "Web", "JavaScript": "Web", "HTML": "Web", "CSS": "Web", "Vue": "Web", "Svelte": "Web",
+    "Kotlin": "Android", "Java": "Android", "Dart": "Android",
+    "Swift": "Apple platforms", "Objective-C": "Apple platforms",
+    "TeX": "Research",
+    "C": "Systems", "C++": "Systems", "Rust": "Systems", "Go": "Systems", "Shell": "Systems", "Batchfile": "Systems",
+    "PowerShell": "Systems", "Assembly": "Systems",
+}
+SECURITY_HINTS = ("vuln", "ctf", "security", "pentest", "exploit", "malware", "forensic")
+AREA_TOOLS = {
+    "Python & ML": "PyTorch, scikit-learn, OpenCV",
+    "Web": "TypeScript, React, Node.js",
+    "Android": "Kotlin, Compose, Flutter",
+    "Apple platforms": "Swift, SwiftUI, Xcode",
+    "Research": "LaTeX",
+    "Systems": "C, Shell, Windows tooling",
+    "Security": "RAG, vulnerability detection",
+}
+
+
+def fetch_areas(login, token):
+    def get(path):
+        req = urllib.request.Request("https://api.github.com/" + path, headers={
+            "Authorization": f"bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "contrib-graph"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    since = (date.today() - timedelta(days=365)).isoformat() + "T00:00:00Z"
+    totals = {}
+    for page in range(1, 6):
+        repos = get(f"users/{login}/repos?type=owner&per_page=100&page={page}")
+        for repo in repos:
+            if repo["fork"] or repo["archived"] or repo["private"]:
+                continue
+            commits = 0
+            for cpage in range(1, 11):
+                got = get(f"repos/{repo['full_name']}/commits?author={login}&since={since}&per_page=100&page={cpage}")
+                commits += len(got)
+                if len(got) < 100:
+                    break
+            if not commits:
+                continue
+            name = (repo["name"] + " " + " ".join(repo.get("topics") or [])).lower()
+            if any(h in name for h in SECURITY_HINTS):
+                totals["Security"] = totals.get("Security", 0) + commits
+                continue
+            langs = get(f"repos/{repo['full_name']}/languages")
+            mapped = {}
+            for lang, n in langs.items():
+                area = AREA_OF_LANG.get(lang)
+                if area:
+                    mapped[area] = mapped.get(area, 0) + n
+            whole = sum(mapped.values())
+            if not whole:
+                continue
+            for area, n in mapped.items():
+                totals[area] = totals.get(area, 0) + commits * n / whole
+        if len(repos) < 100:
+            break
+    return dict(sorted(totals.items(), key=lambda kv: -kv[1]))
+
+
+def xesc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def render_areas(totals):
+    """Polar chart in the style of a listening clock: one wedge per area, sized by commits."""
+    whole = sum(totals.values()) or 1
+    entries = [(k, v) for k, v in totals.items() if v / whole >= 0.01][:6]  # hide areas under 1%
+    total = sum(v for _, v in entries) or 1
+    W, H, top, row = 400, 290, 58, 36
+    cx, cy, r0, r1 = 96, top + 86, 28, 80
+    peak = max([v for _, v in entries] or [1])
+    n = max(len(entries), 1)
+    step = 360 / n
+
+    def pt(r, deg):
+        a = math.radians(deg - 90)
+        return cx + r * math.cos(a), cy + r * math.sin(a)
+
+    def sector(ra, rb, a0, a1):
+        big = 1 if a1 - a0 > 180 else 0
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = pt(ra, a0), pt(rb, a0), pt(rb, a1), pt(ra, a1)
+        return (f"M{x0:.1f},{y0:.1f}L{x1:.1f},{y1:.1f}A{rb},{rb} 0 {big} 1 {x2:.1f},{y2:.1f}"
+                f"L{x3:.1f},{y3:.1f}A{ra},{ra} 0 {big} 0 {x0:.1f},{y0:.1f}z")
+
+    css = (FONT + PANEL + ".n{font-size:14px;font-weight:600;fill:#1f2328}.p{font-size:14px;font-weight:600;fill:#1a7f37}"
+           ".t{font-size:11px;fill:#57606a}.bg{fill:#eaeef2}.dial{fill:#1f2328}.dt{font-size:10px;font-weight:600;fill:#fff}"
+           ".g0{fill:#116329}.g1{fill:#1a7f37}.g2{fill:#2da44e}.g3{fill:#4ac26b}.g4{fill:#6fdd8b}.g5{fill:#aceebb}"
+           ".w{animation:in .6s ease-out both}@keyframes in{from{opacity:0}to{opacity:1}}"
+           "@media (prefers-reduced-motion:reduce){.w{animation:none}}"
+           "@media (prefers-color-scheme:dark){.n{fill:#e6edf3}.p{fill:#3fb950}.t{fill:#8b949e}.bg{fill:#21262d}.dial{fill:#0d1117}"
+           ".g0{fill:#aff5b4}.g1{fill:#7ee787}.g2{fill:#56d364}.g3{fill:#3fb950}.g4{fill:#2ea043}.g5{fill:#238636}}")
+    label = ", ".join(f"{k} {100 * v / total:.0f}%" for k, v in entries)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Areas of work: {xesc(label)}">',
+           f"<style>{css}</style>",
+           f'<rect class="bx" x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12"/>',
+           '<text class="k" x="20" y="31">Areas of work</text>',
+           f'<text class="k" x="{W - 20}" y="31" text-anchor="end">Share of commits, 12 months</text>']
+    for i, (name, v) in enumerate(entries):
+        a0, a1 = i * step + 1.5, (i + 1) * step - 1.5
+        out.append(f'<path class="bg" d="{sector(r0 + 4, r1, a0, a1)}"/>')
+        r = r0 + 4 + (r1 - r0 - 4) * math.sqrt(v / peak)
+        out.append(f'<path class="g{i} w" style="animation-delay:{i * 80}ms" d="{sector(r0 + 4, r, a0, a1)}"/>')
+    out.append(f'<circle class="dial" cx="{cx}" cy="{cy}" r="{r0}"/>')
+    out.append(f'<text class="dt" x="{cx}" y="{cy}" text-anchor="middle">{round(total)}</text>')
+    out.append(f'<text class="dt" x="{cx}" y="{cy + 11}" text-anchor="middle" font-size="8" font-weight="400">commits</text>')
+    lx = 196
+    y0 = top + (6 - len(entries)) * row / 2
+    for i, (name, v) in enumerate(entries):
+        y = y0 + i * row
+        out.append(f'<rect class="g{i}" x="{lx}" y="{y + 3:.0f}" width="8" height="8" rx="2"/>')
+        out.append(f'<text class="n" x="{lx + 16}" y="{y + 12:.0f}">{xesc(name)}</text>')
+        out.append(f'<text class="p" x="{W - 20}" y="{y + 12:.0f}" text-anchor="end">{100 * v / total:.0f}%</text>')
+        out.append(f'<text class="t" x="{lx + 16}" y="{y + 27:.0f}">{xesc(AREA_TOOLS.get(name, ""))}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 BUTTONS = [("resume", "Resume"), ("portfolio", "Portfolio"), ("linkedin", "LinkedIn"), ("email", "Email")]
 
 
@@ -344,6 +466,7 @@ if __name__ == "__main__":
     open(stats, "w").write(render_stats(cal))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
     open(langs, "w").write(render_languages(fetch_languages(user, token)))
+    open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(fetch_areas(user, token)))
     for key, label in BUTTONS:
         open(os.path.join(os.path.dirname(path) or ".", f"btn-{key}.svg"), "w").write(render_button(label))
     print("wrote", path, stats, langs)
