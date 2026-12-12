@@ -202,9 +202,9 @@ def fmt(a, b):
     return f(a) if a == b else f"{f(a)} - {f(b)}"
 
 
-PANEL = (".bx{fill:#f6f8fa;stroke:#d0d7de}.k{font-size:13px;fill:#57606a}.v{font-size:26px;font-weight:600;fill:#1f2328}"
+PANEL = (".bx{fill:#ffffff;stroke:#d0d7de}.k{font-size:13px;fill:#57606a}.v{font-size:26px;font-weight:600;fill:#1f2328}"
          ".s{font-size:12px;fill:#57606a}.rule{stroke:#d0d7de}"
-         "@media (prefers-color-scheme:dark){.bx{fill:#161b22;stroke:#30363d}.k,.s{fill:#8b949e}.v{fill:#e6edf3}.rule{stroke:#30363d}}")
+         "@media (prefers-color-scheme:dark){.bx{fill:#0d1117;stroke:#30363d}.k,.s{fill:#8b949e}.v{fill:#e6edf3}.rule{stroke:#30363d}}")
 FONT = "svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}"
 
 
@@ -271,7 +271,7 @@ def render_languages(totals, top=6):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Languages: '
            + ", ".join(f"{name} {n / whole:.0%}" for name, n in bars) + '">',
            f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>",
-           f'<rect class="bx" x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="12"/>',
+           f'<rect class="bx" x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="16"/>',
            '<text class="k" x="20" y="31">Languages in my repositories</text>']
     a0, a1, a2, a3 = at(0, 0), at(k, 0), at(k, 1), at(0, 1)
     down = lambda q, d=SLAB: (q[0], q[1] + d)
@@ -397,7 +397,7 @@ def render_areas(totals):
     label = ", ".join(f"{k} {100 * v / total:.0f}%" for k, v in entries)
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Areas of work: {xesc(label)}">',
            f"<style>{css}</style>",
-           f'<rect class="bx" x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12"/>',
+           f'<rect class="bx" x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="16"/>',
            '<text class="k" x="20" y="31">Areas of work</text>',
            f'<text class="k" x="{W - 20}" y="31" text-anchor="end">Share of commits, 12 months</text>']
     for i, (name, v) in enumerate(entries):
