@@ -10,17 +10,17 @@
 <g class="g" style="animation-delay:0ms"><path class="l8" d="M48.0,88.4 74.4,93.2 74.4,213.2 48.0,208.4z"/><path class="r8" d="M84.0,83.6 74.4,93.2 74.4,213.2 84.0,203.6z"/><path class="f8" d="M57.6,78.8 84.0,83.6 74.4,93.2 48.0,88.4z"/><path class="ed e8" d="M48.0,88.4 57.6,78.8 84.0,83.6"/></g>
 <text class="p" x="66.0" y="76.0" text-anchor="middle">33%</text>
 <text class="m" x="58.0" y="239.0" text-anchor="middle">Python</text>
-<g class="g" style="animation-delay:70ms"><path class="l7" d="M92.0,126.2 118.4,131.0 118.4,221.2 92.0,216.4z"/><path class="r7" d="M128.0,121.4 118.4,131.0 118.4,221.2 128.0,211.6z"/><path class="f7" d="M101.6,116.6 128.0,121.4 118.4,131.0 92.0,126.2z"/><path class="ed e7" d="M92.0,126.2 101.6,116.6 128.0,121.4"/></g>
-<text class="p" x="110.0" y="113.8" text-anchor="middle">24%</text>
+<g class="g" style="animation-delay:70ms"><path class="l7" d="M92.0,126.3 118.4,131.1 118.4,221.2 92.0,216.4z"/><path class="r7" d="M128.0,121.5 118.4,131.1 118.4,221.2 128.0,211.6z"/><path class="f7" d="M101.6,116.7 128.0,121.5 118.4,131.1 92.0,126.3z"/><path class="ed e7" d="M92.0,126.3 101.6,116.7 128.0,121.5"/></g>
+<text class="p" x="110.0" y="113.9" text-anchor="middle">24%</text>
 <text class="m" x="102.0" y="247.0" text-anchor="middle">TS</text>
 <g class="g" style="animation-delay:140ms"><path class="l6" d="M136.0,164.6 162.4,169.4 162.4,229.2 136.0,224.4z"/><path class="r6" d="M172.0,159.8 162.4,169.4 162.4,229.2 172.0,219.6z"/><path class="f6" d="M145.6,155.0 172.0,159.8 162.4,169.4 136.0,164.6z"/><path class="ed e6" d="M136.0,164.6 145.6,155.0 172.0,159.8"/></g>
 <text class="p" x="154.0" y="152.2" text-anchor="middle">16%</text>
 <text class="m" x="146.0" y="255.0" text-anchor="middle">JS</text>
-<g class="g" style="animation-delay:210ms"><path class="l5" d="M180.0,199.2 206.4,204.0 206.4,237.2 180.0,232.4z"/><path class="r5" d="M216.0,194.4 206.4,204.0 206.4,237.2 216.0,227.6z"/><path class="f5" d="M189.6,189.6 216.0,194.4 206.4,204.0 180.0,199.2z"/><path class="ed e5" d="M180.0,199.2 189.6,189.6 216.0,194.4"/></g>
-<text class="p" x="198.0" y="186.8" text-anchor="middle">8%</text>
+<g class="g" style="animation-delay:210ms"><path class="l5" d="M180.0,199.3 206.4,204.1 206.4,237.2 180.0,232.4z"/><path class="r5" d="M216.0,194.5 206.4,204.1 206.4,237.2 216.0,227.6z"/><path class="f5" d="M189.6,189.7 216.0,194.5 206.4,204.1 180.0,199.3z"/><path class="ed e5" d="M180.0,199.3 189.6,189.7 216.0,194.5"/></g>
+<text class="p" x="198.0" y="186.9" text-anchor="middle">8%</text>
 <text class="m" x="190.0" y="263.0" text-anchor="middle">HTML</text>
-<g class="g" style="animation-delay:280ms"><path class="l4" d="M224.0,215.2 250.4,220.0 250.4,245.2 224.0,240.4z"/><path class="r4" d="M260.0,210.4 250.4,220.0 250.4,245.2 260.0,235.6z"/><path class="f4" d="M233.6,205.6 260.0,210.4 250.4,220.0 224.0,215.2z"/><path class="ed e4" d="M224.0,215.2 233.6,205.6 260.0,210.4"/></g>
-<text class="p" x="242.0" y="202.8" text-anchor="middle">6%</text>
+<g class="g" style="animation-delay:280ms"><path class="l4" d="M224.0,215.3 250.4,220.1 250.4,245.2 224.0,240.4z"/><path class="r4" d="M260.0,210.5 250.4,220.1 250.4,245.2 260.0,235.6z"/><path class="f4" d="M233.6,205.7 260.0,210.5 250.4,220.1 224.0,215.3z"/><path class="ed e4" d="M224.0,215.3 233.6,205.7 260.0,210.5"/></g>
+<text class="p" x="242.0" y="202.9" text-anchor="middle">6%</text>
 <text class="m" x="234.0" y="271.0" text-anchor="middle">Kotlin</text>
 <g class="g" style="animation-delay:350ms"><path class="l3" d="M268.0,223.6 294.4,228.4 294.4,253.2 268.0,248.4z"/><path class="r3" d="M304.0,218.8 294.4,228.4 294.4,253.2 304.0,243.6z"/><path class="f3" d="M277.6,214.0 304.0,218.8 294.4,228.4 268.0,223.6z"/><path class="ed e3" d="M268.0,223.6 277.6,214.0 304.0,218.8"/></g>
 <text class="p" x="286.0" y="211.2" text-anchor="middle">5%</text>

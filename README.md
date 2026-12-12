@@ -4,7 +4,7 @@ Android developer focused on security engineering and applied AI/ML. Studying Co
 
 I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstudios.com) and lead ChipTech, RVU's Robotics & IoT club. Open to collaboration on AI/ML and cybersecurity projects.
 
-<a href="https://drive.google.com/drive/folders/1jNd90Yy363c_lqg0GydeTOLd9JODRtCj?usp=sharing"><img src="assets/btn-resume.svg" alt="Resume" height="36" /></a> <a href="https://kabir-aryan-portfolio.netlify.app"><img src="assets/btn-portfolio.svg" alt="Portfolio" height="36" /></a> <a href="https://www.linkedin.com/in/kabir-aryandubey/"><img src="assets/btn-linkedin.svg" alt="LinkedIn" height="36" /></a> <a href="mailto:kabir.aryandubey@gmail.com"><img src="assets/btn-email.svg" alt="Email" height="36" /></a>
+<a href="https://drive.google.com/drive/folders/1jNd90Yy363c_lqg0GydeTOLd9JODRtCj?usp=sharing"><img src="assets/btn-resume.svg" alt="Resume" height="36" /></a> <a href="https://kabir-aryan-portfolio.netlify.app"><img src="assets/btn-portfolio.svg" alt="Portfolio" height="36" /></a> <a href="https://www.linkedin.com/in/kabir-aryandubey/"><img src="assets/btn-linkedin.svg" alt="LinkedIn" height="36" /></a> <a href="mailto:kabir.aryandubey@gmail.com"><img src="assets/btn-email.svg" alt="Email" height="36" /></a> <a href="https://hearthbornstudios.com/team/kabir"><img src="assets/btn-website.svg" alt="Website" height="36" /></a>
 
 <img src="https://now-card-phi.vercel.app/now.svg" alt="What I am doing now: working, watching, playing" width="400" /> <a href="https://now-card-phi.vercel.app/go/now"><img src="https://now-card-phi.vercel.app/spotify.svg" alt="Spotify: now playing and monthly recap" width="400" /></a>
 

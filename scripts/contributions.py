@@ -420,7 +420,7 @@ def render_areas(totals):
     return "\n".join(out)
 
 
-BUTTONS = [("resume", "Resume"), ("portfolio", "Portfolio"), ("linkedin", "LinkedIn"), ("email", "Email")]
+BUTTONS = [("resume", "Resume"), ("portfolio", "Portfolio"), ("linkedin", "LinkedIn"), ("email", "Email"), ("website", "Website")]
 
 
 def render_button(label):
