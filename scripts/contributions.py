@@ -259,7 +259,7 @@ def render_years(years):
     css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
            ".m{font-size:13px;fill:#57606a}.yr{font-size:15px;font-weight:700;fill:#1f2328}.yc{font-size:11px;fill:#57606a}",
            ".ed{fill:none;stroke-width:.7;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.14}",
-           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}",
+           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}",
            "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
            "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
            "".join(f".f{i}{{fill:url(#gt{i})}}.l{i}{{fill:url(#ga{i})}}.r{i}{{fill:url(#gc{i})}}" for i in range(NL)),
@@ -297,7 +297,7 @@ def render_years(years):
             body = (f'<path class="l{lvl}" d="M{pts(pd, pwd, fwd, fd)}z"/><path class="r{lvl}" d="M{pts(pw, pwd, fwd, fw)}z"/>'
                     f'<path class="f{lvl}" d="M{pts(p, pw, pwd, pd)}z"/><path class="ed e{lvl}" d="M{pts(pd, p, pw)}"/>')
             if n:
-                out.append(f'<g class="g" style="animation-delay:{(ntier - 1 - t) * 250 + x * 6}ms">{body}</g>')
+                out.append(f'<g class="g" style="animation-delay:{(ntier - 1 - t) * 90 + x * 3}ms">{body}</g>')
             else:  # an empty day is just a flat tile on the slab
                 out.append(f'<path class="f0" d="M{pts(at(t, x0, y0), at(t, x1, y0), at(t, x1, y1), at(t, x0, y1))}z"/>')
     # Month names along the front tier.
