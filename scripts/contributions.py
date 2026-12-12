@@ -76,7 +76,7 @@ def theme_css(tops, base, edge_alpha):
     return "".join(out)
 
 
-def render(cal):
+def render(cal, wv=WV, dv=DV, maxh=MAXH):
     """3D calendar: one prism per day. Height and colour follow a log scale of the
     day's count, so ordinary days spread over all levels instead of one."""
     weeks = cal["weeks"]
@@ -89,12 +89,12 @@ def render(cal):
                 days.append((x, (d.weekday() + 1) % 7, d, day["contributionCount"]))
     peak = max((n for *_, n in days), default=1) or 1
     scale = lambda n: math.log1p(n) / math.log1p(peak)
-    bar = lambda n: 2 if n == 0 else 4 + scale(n) ** 1.8 * (MAXH - 4)  # flatter for ordinary days
+    bar = lambda n: 2 if n == 0 else 4 + scale(n) ** 1.8 * (maxh - 4)  # flatter for ordinary days
     level = lambda n: 0 if n == 0 else min(NL - 1, 1 + int(scale(n) * (NL - 1)))
-    rise = max((bar(n) - x * WV[1] - y * DV[1] for x, y, _, n in days), default=0)
-    ox, oy = 24 - 7 * DV[0], 46 + max(rise, 0)
-    width = int(ox + nw * WV[0] + 24)
-    height = int(oy + nw * WV[1] + 7 * DV[1] + SLAB + 34)
+    rise = max((bar(n) - x * wv[1] - y * dv[1] for x, y, _, n in days), default=0)
+    ox, oy = 24 - 7 * dv[0], 46 + max(rise, 0)
+    width = int(ox + nw * wv[0] + 24)
+    height = int(oy + nw * wv[1] + 7 * dv[1] + SLAB + 34)
 
     css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
            ".h{font-size:18px;font-weight:600;fill:#24292f}.m{font-size:13px;fill:#57606a}",
@@ -119,7 +119,7 @@ def render(cal):
            ]  # the total is on the stats card; a title here would be unreadably small on phones
 
     def at(x, y, up=0.0):
-        return (ox + x * WV[0] + y * DV[0], oy + x * WV[1] + y * DV[1] - up)
+        return (ox + x * wv[0] + y * dv[0], oy + x * wv[1] + y * dv[1] - up)
 
     def pts(*ps):
         return " ".join(f"{px:.1f},{py:.1f}".replace(".0,", ",").removesuffix(".0") for px, py in ps)
@@ -144,7 +144,7 @@ def render(cal):
         out.append(f'<g{attr}>{body}</g>' if n else body)
 
     # Month names printed along the slab's front edge.
-    angle = math.degrees(math.atan2(WV[1], WV[0]))
+    angle = math.degrees(math.atan2(wv[1], wv[0]))
     starts = [x for x, w in enumerate(weeks)
               if x and datetime.strptime(w["contributionDays"][0]["date"], "%Y-%m-%d").date().day <= 7 and x < nw - 2]
     if not starts or starts[0] >= 5:
@@ -438,6 +438,10 @@ if __name__ == "__main__":
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     cal = fetch(user, token)
     open(path, "w").write(render(cal))
+    # Phones get the last 26 weeks with bigger blocks instead of a shrunken year.
+    recent = {**cal, "weeks": cal["weeks"][-26:]}
+    open(os.path.join(os.path.dirname(path) or ".", "contributions-compact.svg"), "w").write(
+        render(recent, wv=(13.0, 3.4), dv=(-6.5, 7.6), maxh=58))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
     open(langs, "w").write(render_languages(fetch_languages(user, token)))
     open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(fetch_areas(user, token)))
