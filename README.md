@@ -12,8 +12,6 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 
 ![Contribution stats](assets/stats.svg)
 
-<img src="https://now-card-phi.vercel.app/clock.svg" alt="Coding clocks: commits and minutes with Claude by hour of day" />
-
 ![Languages in my repositories](assets/languages.svg)
 
 ## Tech stack
