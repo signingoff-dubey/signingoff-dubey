@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="786" height="110" viewBox="0 0 786 110" role="img" aria-label="2973 contributions, current streak 68, longest streak 68">
+<svg xmlns="http://www.w3.org/2000/svg" width="786" height="210" viewBox="0 0 786 210" role="img" aria-label="total contributions 2,974, current streak 68, longest streak 68, pull requests 51, code reviews 87, issues 26">
 <style>svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.v{font-size:28px;font-weight:600;fill:#24292f}.k{font-size:13px;fill:#24292f}.s{font-size:11px;fill:#57606a}.b{stroke:#d0d7de}@media (prefers-color-scheme:dark){.v,.k{fill:#e6edf3}.s{fill:#8b949e}.b{stroke:#30363d}}</style>
-<text class="v" x="131" y="42" text-anchor="middle">2,973</text>
+<text class="v" x="131" y="42" text-anchor="middle">2,974</text>
 <text class="k" x="131" y="66" text-anchor="middle">Total contributions</text>
 <text class="s" x="131" y="86" text-anchor="middle">Last 12 months</text>
 <line class="b" x1="262" y1="20" x2="262" y2="90"/>
@@ -11,4 +11,16 @@
 <text class="v" x="655" y="42" text-anchor="middle">68</text>
 <text class="k" x="655" y="66" text-anchor="middle">Longest streak</text>
 <text class="s" x="655" y="86" text-anchor="middle">Oct 6 - Dec 12</text>
+<line class="b" x1="40" y1="105" x2="746" y2="105"/>
+<text class="v" x="131" y="142" text-anchor="middle">51</text>
+<text class="k" x="131" y="166" text-anchor="middle">Pull requests</text>
+<text class="s" x="131" y="186" text-anchor="middle">Opened, last 12 months</text>
+<line class="b" x1="262" y1="120" x2="262" y2="190"/>
+<text class="v" x="393" y="142" text-anchor="middle">87</text>
+<text class="k" x="393" y="166" text-anchor="middle">Code reviews</text>
+<text class="s" x="393" y="186" text-anchor="middle">Submitted, last 12 months</text>
+<line class="b" x1="524" y1="120" x2="524" y2="190"/>
+<text class="v" x="655" y="142" text-anchor="middle">26</text>
+<text class="k" x="655" y="166" text-anchor="middle">Issues</text>
+<text class="s" x="655" y="186" text-anchor="middle">Opened, last 12 months</text>
 </svg>
