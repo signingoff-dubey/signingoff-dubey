@@ -97,7 +97,7 @@ def render(cal):
     height = int(oy + nw * WV[1] + 7 * DV[1] + SLAB + 34)
 
     css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
-           ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:10px;fill:#57606a}",
+           ".h{font-size:18px;font-weight:600;fill:#24292f}.m{font-size:13px;fill:#57606a}",
            ".ed{fill:none;stroke-width:.7;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.16}",
            ".glow{filter:none}",
            ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}",
@@ -116,7 +116,7 @@ def render(cal):
                     f'<linearGradient id="gc{i}" x1="0" y1="0" x2="0" y2="1"><stop class="y{i}" offset="0"/><stop class="z{i}" offset="1"/></linearGradient>')
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{cal["totalContributions"]} contributions in the last year, drawn as a 3D calendar">',
            f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>",
-           f'<text class="h" x="24" y="24">{cal["totalContributions"]:,} contributions in the last year</text>']
+           ]  # the total is on the stats card; a title here would be unreadably small on phones
 
     def at(x, y, up=0.0):
         return (ox + x * WV[0] + y * DV[0], oy + x * WV[1] + y * DV[1] - up)
@@ -152,7 +152,7 @@ def render(cal):
     for x in starts:
         first = datetime.strptime(weeks[x]["contributionDays"][0]["date"], "%Y-%m-%d").date()
         lx, ly = at(x, 7)
-        name = first.strftime("%b %Y" if first.month == 1 or x == 0 else "%b")
+        name = first.strftime("%b")
         out.append(f'<text class="m" transform="translate({lx + 2:.1f},{ly + SLAB + 13:.1f}) rotate({angle:.1f})">{name}</text>')
 
     # Legend: one small block per level.
@@ -202,34 +202,32 @@ def fmt(a, b):
     return f(a) if a == b else f"{f(a)} - {f(b)}"
 
 
+PANEL = (".bx{fill:#f6f8fa;stroke:#d0d7de}.k{font-size:13px;fill:#57606a}.v{font-size:26px;font-weight:600;fill:#1f2328}"
+         ".s{font-size:12px;fill:#57606a}.rule{stroke:#d0d7de}"
+         "@media (prefers-color-scheme:dark){.bx{fill:#161b22;stroke:#30363d}.k,.s{fill:#8b949e}.v{fill:#e6edf3}.rule{stroke:#30363d}}")
+FONT = "svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}"
+
+
 def render_stats(cal):
+    """400 px panel, so it sits beside the Doing now card on desktop and fills a phone screen."""
     best, cur = streaks(cal)
     c = cal["counts"]
-    rows = [[(f"{cal['totalContributions']:,}", "Total contributions", "Last 12 months"),
-             (str(cur[0]), "Current streak", fmt(cur[1], cur[2])),
-             (str(best[0]), "Longest streak", fmt(best[1], best[2]))],
-            [(f"{c['totalPullRequestContributions']:,}", "Pull requests", "Opened, last 12 months"),
-             (f"{c['totalPullRequestReviewContributions']:,}", "Code reviews", "Submitted, last 12 months"),
-             (f"{c['totalIssueContributions']:,}", "Issues", "Opened, last 12 months")]]
-    css = (".v{font-size:28px;font-weight:600;fill:#24292f}.k{font-size:13px;fill:#24292f}.s{font-size:11px;fill:#57606a}"
-           ".b{stroke:#d0d7de}@media (prefers-color-scheme:dark){.v,.k{fill:#e6edf3}.s{fill:#8b949e}.b{stroke:#30363d}}")
-    W, RH = 786, 100
-    H = RH * len(rows) + 10
-    label = ", ".join(f"{k.lower()} {v}" for row in rows for v, k, _ in row)
+    cells = [(f"{cal['totalContributions']:,}", "Contributions"), (str(cur[0]), "Day streak"), (str(best[0]), "Best streak"),
+             (f"{c['totalPullRequestContributions']:,}", "Pull requests"), (f"{c['totalPullRequestReviewContributions']:,}", "Code reviews"),
+             (f"{c['totalIssueContributions']:,}", "Issues")]
+    W, H = 400, 176
+    label = ", ".join(f"{k.lower()} {v}" for v, k in cells)
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">',
-           f"<style>svg{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}}{css}</style>"]
-    w = W / 3
-    for r, row in enumerate(rows):
-        y0 = r * RH
-        if r:
-            out.append(f'<line class="b" x1="40" y1="{y0 + 5}" x2="{W - 40}" y2="{y0 + 5}"/>')
-        for i, (v, k, sub) in enumerate(row):
-            cx = w * i + w / 2
-            if i:
-                out.append(f'<line class="b" x1="{w * i:.0f}" y1="{y0 + 20}" x2="{w * i:.0f}" y2="{y0 + 90}"/>')
-            out.append(f'<text class="v" x="{cx:.0f}" y="{y0 + 42}" text-anchor="middle">{v}</text>')
-            out.append(f'<text class="k" x="{cx:.0f}" y="{y0 + 66}" text-anchor="middle">{k}</text>')
-            out.append(f'<text class="s" x="{cx:.0f}" y="{y0 + 86}" text-anchor="middle">{sub}</text>')
+           f"<style>{FONT}{PANEL}</style>",
+           f'<rect class="bx" x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12"/>',
+           '<text class="k" x="20" y="31">Last 12 months</text>',
+           f'<text class="k" x="{W - 20}" y="31" text-anchor="end">{fmt(cur[1], cur[2]) if cur[0] else ""}</text>']
+    cw = (W - 40) / 3
+    for i, (v, k) in enumerate(cells):
+        x, y = 20 + (i % 3) * cw, 72 + (i // 3) * 64
+        out.append(f'<text class="v" x="{x:.0f}" y="{y}">{v}</text>')
+        out.append(f'<text class="s" x="{x:.0f}" y="{y + 20}">{k}</text>')
+    out.append(f'<line class="rule" x1="20" y1="108" x2="{W - 20}" y2="108"/>')
     out.append("</svg>")
     return "\n".join(out)
 
@@ -254,7 +252,10 @@ def fetch_languages(login, token):
     return totals
 
 
-def render_languages(totals, top=7):
+SHORT = {"Jupyter Notebook": "Jupyter", "TypeScript": "TS", "JavaScript": "JS"}
+
+
+def render_languages(totals, top=6):
     """Top languages as 3D bars on a slab, same palette and shading as the calendar."""
     ranked = sorted(totals.items(), key=lambda kv: -kv[1])
     whole = sum(totals.values()) or 1
@@ -263,12 +264,12 @@ def render_languages(totals, top=7):
     if rest:
         bars.append(("Other", rest))
     k = len(bars)
-    wv, dv, gap = (78.0, 14.0), (-26.0, 26.0), 0.22
-    maxh = 150
+    wv, dv, gap = (44.0, 8.0), (-16.0, 16.0), 0.2
+    maxh = 112
     peak = max(n for _, n in bars)
-    ox, oy = 50 - dv[0], 40 + maxh
-    width = int(ox + k * wv[0] + 40)
-    height = int(oy + k * wv[1] + dv[1] + SLAB + 64)
+    maxh = 120
+    ox, oy = 36 - dv[0], 74 + maxh
+    width, height = 400, 290
 
     def at(x, y, up=0.0):
         return (ox + x * wv[0] + y * dv[0], oy + x * wv[1] + y * dv[1] - up)
@@ -277,14 +278,14 @@ def render_languages(totals, top=7):
         return " ".join(f"{px:.1f},{py:.1f}" for px, py in ps)
 
     css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
-           ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:12px;fill:#57606a}.p{font-size:12px;font-weight:600;fill:#24292f}",
+           PANEL, ".m{font-size:12px;fill:#57606a}.p{font-size:12px;font-weight:600;fill:#1f2328}",
            ".ed{fill:none;stroke-width:.8;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.16}",
            ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}",
            "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
            "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
            "".join(f".f{i}{{fill:url(#gt{i})}}.l{i}{{fill:url(#ga{i})}}.r{i}{{fill:url(#gc{i})}}" for i in range(NL)),
            theme_css(LIGHT_TOP, LIGHT_BASE, .55),
-           "@media (prefers-color-scheme:dark){.h,.p{fill:#e6edf3}.m{fill:#8b949e}.sh{fill:#000;opacity:.55}"
+           "@media (prefers-color-scheme:dark){.p{fill:#e6edf3}.m{fill:#8b949e}.sh{fill:#000;opacity:.55}"
            + theme_css(DARK_TOP, DARK_BASE, .35) + "}"]
     defs = ['<filter id="soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>']
     for i in range(NL):
@@ -294,7 +295,8 @@ def render_languages(totals, top=7):
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Languages: '
            + ", ".join(f"{name} {n / whole:.0%}" for name, n in bars) + '">',
            f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>",
-           '<text class="h" x="24" y="24">Languages in my repositories</text>']
+           f'<rect class="bx" x=".5" y=".5" width="{width - 1}" height="{height - 1}" rx="12"/>',
+           '<text class="k" x="20" y="31">Languages in my repositories</text>']
     a0, a1, a2, a3 = at(0, 0), at(k, 0), at(k, 1), at(0, 1)
     down = lambda q, d=SLAB: (q[0], q[1] + d)
     out.append(f'<polygon class="sh" filter="url(#soft)" points="{pts(down(a0, 14), down(a1, 14), down(a2, 16), down(a3, 16))}"/>')
@@ -314,9 +316,22 @@ def render_languages(totals, top=7):
         cx, cy = at(x + .5, .5, h)
         out.append(f'<text class="p" x="{cx:.1f}" y="{cy - 10:.1f}" text-anchor="middle">{share:.0%}</text>' if share >= .005 else "")
         lx, ly = at(x + .5, 1)
-        out.append(f'<text class="m" x="{lx:.1f}" y="{ly + SLAB + 18:.1f}" text-anchor="middle">{name}</text>')
+        out.append(f'<text class="m" x="{lx:.1f}" y="{ly + SLAB + 17:.1f}" text-anchor="middle">{SHORT.get(name, name)}</text>')
     out.append("</svg>")
     return "\n".join(out)
+
+
+
+BUTTONS = [("resume", "Resume"), ("portfolio", "Portfolio"), ("linkedin", "LinkedIn"), ("email", "Email")]
+
+
+def render_button(label):
+    w = 28 + int(len(label) * 8.2)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="36" viewBox="0 0 {w} 36" role="img" aria-label="{label}">'
+            f"<style>{FONT}.b{{fill:#f6f8fa;stroke:#d0d7de}}.t{{font-size:14px;font-weight:600;fill:#1a7f37}}"
+            "@media (prefers-color-scheme:dark){.b{fill:#161b22;stroke:#30363d}.t{fill:#3fb950}}</style>"
+            f'<rect class="b" x=".5" y=".5" width="{w - 1}" height="35" rx="18"/>'
+            f'<text class="t" x="{w / 2}" y="23" text-anchor="middle">{label}</text></svg>')
 
 
 if __name__ == "__main__":
@@ -329,4 +344,6 @@ if __name__ == "__main__":
     open(stats, "w").write(render_stats(cal))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
     open(langs, "w").write(render_languages(fetch_languages(user, token)))
+    for key, label in BUTTONS:
+        open(os.path.join(os.path.dirname(path) or ".", f"btn-{key}.svg"), "w").write(render_button(label))
     print("wrote", path, stats, langs)
