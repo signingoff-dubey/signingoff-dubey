@@ -6,6 +6,8 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 
 <a href="https://drive.google.com/drive/folders/1jNd90Yy363c_lqg0GydeTOLd9JODRtCj?usp=sharing"><img src="https://img.shields.io/badge/Resume-0A66C2?style=for-the-badge&logo=googledrive&logoColor=white" alt="Resume" /></a> <a href="https://kabir-aryan-portfolio.netlify.app"><img src="https://img.shields.io/badge/Portfolio-111827?style=for-the-badge&logo=netlify&logoColor=white" alt="Portfolio" /></a> <a href="https://www.linkedin.com/in/kabir-aryandubey/"><img src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a> <a href="mailto:kabir.aryandubey@gmail.com"><img src="https://img.shields.io/badge/Email-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
 
+<img src="https://now-card-phi.vercel.app/now.svg" alt="What I am doing now" />
+
 ![Contributions in the last year, drawn as a 3D calendar](assets/contributions.svg)
 
 ![Contribution stats](assets/stats.svg)
