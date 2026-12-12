@@ -12,7 +12,7 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 
 <picture>
   <source media="(max-width: 600px)" srcset="assets/contributions-compact.svg" />
-  <img src="assets/contributions.svg" alt="Contributions in the last year, drawn as a 3D calendar" />
+  <img src="assets/contributions.svg" alt="Contributions for 2024, 2025 and 2026, drawn as 3D calendars" />
 </picture>
 
 <img src="assets/areas.svg" alt="Areas of work and the tools I use in each" width="400" /> <img src="assets/languages.svg" alt="Languages in my repositories" width="400" />

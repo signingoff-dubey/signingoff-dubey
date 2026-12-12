@@ -208,6 +208,111 @@ PANEL = (".bx{fill:#ffffff;stroke:#d0d7de}.k{font-size:13px;fill:#57606a}.v{font
 FONT = "svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}"
 
 
+def fetch_year(login, token, year):
+    """Calendar of one calendar year (Jan 1 to Dec 31)."""
+    q = """query($login: String!, $from: DateTime!, $to: DateTime!) {
+      user(login: $login) { contributionsCollection(from: $from, to: $to) {
+        contributionCalendar { totalContributions weeks { contributionDays { date contributionCount } } } } } }"""
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": q, "variables": {"login": login, "from": f"{year}-01-01T00:00:00Z",
+                                                    "to": f"{year}-12-31T23:59:59Z"}}).encode(),
+        headers={"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "contrib-graph"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = json.load(r)
+    return body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+
+
+def render_years(years):
+    """Several calendar years as stadium tiers: each older year sits behind the
+    newer one and raised by the tallest bar, so no wall in front can hide it.
+    One colour and height scale for all years, so they compare honestly.
+    years: [(year, calendar)], oldest first."""
+    wv, dv, maxh = (12.0, 2.2), (-5.5, 5.6), 46
+    tier = 7 * dv[1] + maxh + 10          # vertical step from one year to the one behind it
+    nw = max(len(c["weeks"]) for _, c in years)
+    days = []
+    for t, (year, cal) in enumerate(reversed(years)):     # t = 0 is the newest (front)
+        for x, week in enumerate(cal["weeks"]):
+            for day in week["contributionDays"]:
+                d = datetime.strptime(day["date"], "%Y-%m-%d").date()
+                if d.year == year and d <= date.today():
+                    days.append((t, x, (d.weekday() + 1) % 7, d, day["contributionCount"]))
+    peak = max((n for *_, n in days), default=1) or 1
+    scale = lambda n: math.log1p(n) / math.log1p(peak)
+    bar = lambda n: 2 if n == 0 else 4 + scale(n) ** 1.6 * (maxh - 4)
+    level = lambda n: 0 if n == 0 else min(NL - 1, 1 + int(scale(n) * (NL - 1)))
+    ntier = len(years)
+    ox = 70 - 7 * dv[0]
+    oy0 = 14 + (ntier - 1) * tier + maxh  # front tier's top-left floor corner
+    width = int(ox + nw * wv[0] + 24)
+    height = int(oy0 + nw * wv[1] + 7 * dv[1] + SLAB + 34)
+
+    def at(t, x, y, up=0.0):
+        return (ox + x * wv[0] + y * dv[0], oy0 - t * tier + x * wv[1] + y * dv[1] - up)
+
+    def pts(*ps):
+        return " ".join(f"{px:.1f},{py:.1f}".replace(".0,", ",").removesuffix(".0") for px, py in ps)
+
+    total = sum(c["totalContributions"] for _, c in years)
+    css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
+           ".m{font-size:13px;fill:#57606a}.yr{font-size:15px;font-weight:700;fill:#1f2328}.yc{font-size:11px;fill:#57606a}",
+           ".ed{fill:none;stroke-width:.7;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.14}",
+           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}",
+           "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
+           "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
+           "".join(f".f{i}{{fill:url(#gt{i})}}.l{i}{{fill:url(#ga{i})}}.r{i}{{fill:url(#gc{i})}}" for i in range(NL)),
+           theme_css(LIGHT_TOP, LIGHT_BASE, .55),
+           "@media (prefers-color-scheme:dark){.m,.yc{fill:#8b949e}.yr{fill:#f0f6fc}.sh{fill:#000;opacity:.5}"
+           + theme_css(DARK_TOP, DARK_BASE, .35) + "}"]
+    defs = ['<filter id="soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>']
+    for i in range(NL):
+        defs.append(f'<linearGradient id="gt{i}" x1="0" y1="0" x2="1" y2="1"><stop class="u{i}" offset="0"/><stop class="v{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="ga{i}" x1="0" y1="0" x2="0" y2="1"><stop class="w{i}" offset="0"/><stop class="x{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="gc{i}" x1="0" y1="0" x2="0" y2="1"><stop class="y{i}" offset="0"/><stop class="z{i}" offset="1"/></linearGradient>')
+    label = ", ".join(f"{y}: {c['totalContributions']}" for y, c in years)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" '
+           f'aria-label="{total} contributions, by year as 3D calendars ({label})">',
+           f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>"]
+    down = lambda q, k=SLAB: (q[0], q[1] + k)
+    for t in reversed(range(ntier)):       # back (oldest) tier first
+        year, cal = list(reversed(years))[t]
+        n_weeks = len(cal["weeks"])
+        a0, a1, a2, a3 = at(t, 0, 0), at(t, n_weeks, 0), at(t, n_weeks, 7), at(t, 0, 7)
+        out.append(f'<polygon class="sh" filter="url(#soft)" points="{pts(down(a0, 12), down(a1, 12), down(a2, 14), down(a3, 14))}"/>')
+        out.append(f'<polygon class="bf" points="{pts(a3, a2, down(a2), down(a3))}"/>')
+        out.append(f'<polygon class="bs" points="{pts(a1, a2, down(a2), down(a1))}"/>')
+        out.append(f'<polygon class="bt" points="{pts(a0, a1, a2, a3)}"/>')
+        lx, ly = at(t, 0, 7)
+        out.append(f'<text class="yr" x="{lx - 10:.0f}" y="{ly - 2:.0f}" text-anchor="end">{year}</text>')
+        out.append(f'<text class="yc" x="{lx - 10:.0f}" y="{ly + 13:.0f}" text-anchor="end">{cal["totalContributions"]:,}</text>')
+        tier_days = sorted((d for d in days if d[0] == t), key=lambda c: (c[1] + c[2], c[1]))
+        for _, x, y, d, n in tier_days:
+            lvl, h = level(n), bar(n)
+            g = 0.09
+            x0, y0, x1, y1 = x + g, y + g, x + 1 - g, y + 1 - g
+            p, pw, pd, pwd = at(t, x0, y0, h), at(t, x1, y0, h), at(t, x0, y1, h), at(t, x1, y1, h)
+            fd, fwd, fw = at(t, x0, y1), at(t, x1, y1), at(t, x1, y0)
+            body = (f'<path class="l{lvl}" d="M{pts(pd, pwd, fwd, fd)}z"/><path class="r{lvl}" d="M{pts(pw, pwd, fwd, fw)}z"/>'
+                    f'<path class="f{lvl}" d="M{pts(p, pw, pwd, pd)}z"/><path class="ed e{lvl}" d="M{pts(pd, p, pw)}"/>')
+            if n:
+                out.append(f'<g class="g" style="animation-delay:{(ntier - 1 - t) * 250 + x * 6}ms">{body}</g>')
+            else:  # an empty day is just a flat tile on the slab
+                out.append(f'<path class="f0" d="M{pts(at(t, x0, y0), at(t, x1, y0), at(t, x1, y1), at(t, x0, y1))}z"/>')
+    # Month names along the front tier.
+    angle = math.degrees(math.atan2(wv[1], wv[0]))
+    front = years[-1][1]
+    for x, week in enumerate(front["weeks"]):
+        firsts = [datetime.strptime(d["date"], "%Y-%m-%d").date() for d in week["contributionDays"]]
+        m1 = [d for d in firsts if d.day == 1]
+        if m1:
+            px, py = at(0, x, 7)
+            out.append(f'<text class="m" transform="translate({px + 2:.1f},{py + SLAB + 15:.1f}) rotate({angle:.1f})">{m1[0].strftime("%b")}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 def fetch_languages(login, token):
     """Bytes of code per language across the user's own public, non-fork repos."""
     def get(path):
@@ -437,7 +542,9 @@ if __name__ == "__main__":
     path = sys.argv[1] if len(sys.argv) > 1 else "assets/contributions.svg"
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     cal = fetch(user, token)
-    open(path, "w").write(render(cal))
+    this_year = date.today().year
+    years = [(y, fetch_year(user, token, y)) for y in range(this_year - 2, this_year + 1)]
+    open(path, "w").write(render_years(years))
     # Phones get the last 26 weeks with bigger blocks instead of a shrunken year.
     recent = {**cal, "weeks": cal["weeks"][-26:]}
     open(os.path.join(os.path.dirname(path) or ".", "contributions-compact.svg"), "w").write(
