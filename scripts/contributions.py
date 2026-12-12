@@ -42,74 +42,102 @@ def fetch(login, token):
     return cal
 
 
-# Three shades per level: top face, left face, right face.
-LIGHT3 = [("#ebedf0", "#d5d8dc", "#c4c8cd"), ("#9be9a8", "#7fcf8d", "#6cb97a"),
-          ("#40c463", "#33a852", "#2a9346"), ("#30a14e", "#268641", "#1f7036"),
-          ("#216e39", "#1a5a2e", "#144a25")]
-DARK3 = [("#21262d", "#191d23", "#14171c"), ("#0e4429", "#0a3520", "#082a19"),
-         ("#006d32", "#005727", "#00461f"), ("#26a641", "#1e8634", "#186b2a"),
-         ("#39d353", "#2db043", "#248e36")]
+import math
+
+# Top-face colour per level; side faces are the same colour darkened.
+LIGHT_TOP = ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]
+DARK_TOP = ["#21262d", "#0e4429", "#006d32", "#26a641", "#39d353"]
+LIGHT_BASE, DARK_BASE = ("#d0d7de", "#bcc3ca"), ("#1c2128", "#161b22")
 WV = (12.0, 3.0)   # screen step for one week
 DV = (-6.0, 7.0)   # screen step for one weekday
-MAXH = 70          # tallest bar in px
+MAXH, SLAB = 64, 7  # tallest bar, base thickness (px)
+
+
+def shade(hex_, f):
+    r, g, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(round(c * f) for c in (r, g, b))
+
+
+def palette_css(tops, base):
+    css = "".join(f".t{i}{{fill:{c}}}.a{i}{{fill:{shade(c, .78)}}}.c{i}{{fill:{shade(c, .6)}}}" for i, c in enumerate(tops))
+    return css + f".bf{{fill:{base[0]}}}.bs{{fill:{base[1]}}}"
 
 
 def render(cal):
-    """Isometric-style 3D calendar: one prism per day, height from the day's count."""
+    """3D calendar: one prism per day. Height and colour use a log scale of the
+    day's count, so ordinary days spread over all levels instead of one."""
     weeks = cal["weeks"]
     nw = len(weeks)
-    peak = max((d["contributionCount"] for w in weeks for d in w["contributionDays"]), default=1) or 1
-    bar = lambda n: 2 if n == 0 else 4 + (n / peak) ** 0.5 * (MAXH - 4)
-    # Lift the floor only as far as the tallest bar reaches above row 0's top edge.
-    rise = max((bar(d["contributionCount"]) - x * WV[1] - ((datetime.strptime(d["date"], "%Y-%m-%d").date().weekday() + 1) % 7) * DV[1]
-                for x, w in enumerate(weeks) for d in w["contributionDays"]), default=0)
-    ox, oy = 20 - 7 * DV[0], 40 + max(rise, 0)
-    width = int(ox + nw * WV[0] + 20)
-    height = int(oy + nw * WV[1] + 7 * DV[1] + 34)
-    css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
-           ".h{font-size:13px;fill:#24292f}.m{font-size:11px;fill:#57606a}",
-           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}",
-           "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
-           "@media (prefers-reduced-motion:reduce){.g{animation:none}}"]
-    for i, (t, l, r) in enumerate(LIGHT3):
-        css.append(f".t{i}{{fill:{t}}}.a{i}{{fill:{l}}}.c{i}{{fill:{r}}}")
-    dark = "".join(f".t{i}{{fill:{t}}}.a{i}{{fill:{l}}}.c{i}{{fill:{r}}}" for i, (t, l, r) in enumerate(DARK3))
-    css.append("@media (prefers-color-scheme:dark){.h{fill:#e6edf3}.m{fill:#8b949e}" + dark + "}")
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{cal["totalContributions"]} contributions in the last year, drawn as a 3D calendar">',
-           f"<style>{''.join(css)}</style>",
-           f'<text class="h" x="20" y="22">{cal["totalContributions"]:,} contributions in the last year</text>']
-    cells = []
+    days = []
     for x, week in enumerate(weeks):
         for day in week["contributionDays"]:
             d = datetime.strptime(day["date"], "%Y-%m-%d").date()
-            if d > date.today():
-                continue
-            cells.append((x + (d.weekday() + 1) % 7, x, (d.weekday() + 1) % 7, day))
-    cells.sort()  # paint back to front
+            if d <= date.today():
+                days.append((x, (d.weekday() + 1) % 7, d, day["contributionCount"]))
+    peak = max((n for *_, n in days), default=1) or 1
+    scale = lambda n: math.log1p(n) / math.log1p(peak)
+    bar = lambda n: 2 if n == 0 else 4 + scale(n) ** 1.8 * (MAXH - 4)  # flatter for ordinary days
+    level = lambda n: 0 if n == 0 else min(4, 1 + int(scale(n) * 4))
+    rise = max((bar(n) - x * WV[1] - y * DV[1] for x, y, _, n in days), default=0)
+    ox, oy = 24 - 7 * DV[0], 44 + max(rise, 0)
+    width = int(ox + nw * WV[0] + 24)
+    height = int(oy + nw * WV[1] + 7 * DV[1] + SLAB + 30)
+    css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
+           ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:10px;fill:#57606a}",
+           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}",
+           "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
+           "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
+           palette_css(LIGHT_TOP, LIGHT_BASE),
+           "@media (prefers-color-scheme:dark){.h{fill:#e6edf3}.m{fill:#8b949e}" + palette_css(DARK_TOP, DARK_BASE) + "}"]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{cal["totalContributions"]} contributions in the last year, drawn as a 3D calendar">',
+           f"<style>{''.join(css)}</style>",
+           f'<text class="h" x="24" y="24">{cal["totalContributions"]:,} contributions in the last year</text>']
+
+    def at(x, y, up=0.0):
+        return (ox + x * WV[0] + y * DV[0], oy + x * WV[1] + y * DV[1] - up)
 
     def pts(*ps):
         return " ".join(f"{px:.1f},{py:.1f}" for px, py in ps)
 
-    for _, x, y, day in cells:
-        n = day["contributionCount"]
-        lvl = LEVELS[day["contributionLevel"]]
-        h = bar(n)
-        p = (ox + x * WV[0] + y * DV[0], oy + x * WV[1] + y * DV[1])
-        pw = (p[0] + WV[0], p[1] + WV[1])
-        pd = (p[0] + DV[0], p[1] + DV[1])
-        pwd = (pw[0] + DV[0], pw[1] + DV[1])
-        up = lambda q: (q[0], q[1] - h)
-        front = pts(up(pd), up(pwd), pwd, pd)
-        side = pts(up(pw), up(pwd), pwd, pw)
-        top = pts(up(p), up(pw), up(pwd), up(pd))
+    # Base slab under the whole grid.
+    a0, a1, a2, a3 = at(0, 0), at(nw, 0), at(nw, 7), at(0, 7)
+    down = lambda q: (q[0], q[1] + SLAB)
+    out.append(f'<polygon class="bf" points="{pts(a3, a2, down(a2), down(a3))}"/>')
+    out.append(f'<polygon class="bs" points="{pts(a1, a2, down(a2), down(a1))}"/>')
+    out.append(f'<polygon class="t0" points="{pts(a0, a1, a2, a3)}"/>')
+
+    for x, y, d, n in sorted(days, key=lambda c: (c[0] + c[1], c[0])):  # back to front
+        lvl, h = level(n), bar(n)
+        p, pw, pd, pwd = at(x, y, h), at(x + 1, y, h), at(x, y + 1, h), at(x + 1, y + 1, h)
+        fd, fwd, fw = at(x, y + 1), at(x + 1, y + 1), at(x + 1, y)
         attr = f' class="g" style="animation-delay:{x * 22 + y * 8}ms"' if n else ""
-        out.append(f'<g{attr}><title>{n} contribution{"s" if n != 1 else ""} on {day["date"]}</title>'
-                   f'<polygon class="a{lvl}" points="{front}"/><polygon class="c{lvl}" points="{side}"/>'
-                   f'<polygon class="t{lvl}" points="{top}"/></g>')
-    first = datetime.strptime(weeks[0]["contributionDays"][0]["date"], "%Y-%m-%d").date()
-    out.append(f'<text class="m" x="{ox + 7 * DV[0]:.0f}" y="{oy + 7 * DV[1] + 26:.0f}">{first.strftime("%b %Y")}</text>')
-    ex, ey = ox + nw * WV[0] + 7 * DV[0], oy + nw * WV[1] + 7 * DV[1] + 18
-    out.append(f'<text class="m" x="{ex:.0f}" y="{ey:.0f}" text-anchor="end">{date.today().strftime("%b %Y")}</text>')
+        out.append(f'<g{attr}><title>{n} contribution{"s" if n != 1 else ""} on {d.isoformat()}</title>'
+                   f'<polygon class="a{lvl}" points="{pts(pd, pwd, fwd, fd)}"/>'
+                   f'<polygon class="c{lvl}" points="{pts(pw, pwd, fwd, fw)}"/>'
+                   f'<polygon class="t{lvl}" points="{pts(p, pw, pwd, pd)}"/></g>')
+
+    # Month names printed along the slab's front edge.
+    angle = math.degrees(math.atan2(WV[1], WV[0]))
+    starts = [x for x, w in enumerate(weeks)
+              if x and datetime.strptime(w["contributionDays"][0]["date"], "%Y-%m-%d").date().day <= 7 and x < nw - 2]
+    if not starts or starts[0] >= 5:
+        starts.insert(0, 0)  # label the first week only when it has room
+    for x in starts:
+        first = datetime.strptime(weeks[x]["contributionDays"][0]["date"], "%Y-%m-%d").date()
+        lx, ly = at(x, 7)
+        name = first.strftime("%b %Y" if first.month == 1 or x == 0 else "%b")
+        out.append(f'<text class="m" transform="translate({lx + 2:.1f},{ly + SLAB + 13:.1f}) rotate({angle:.1f})">{name}</text>')
+
+    # Legend.
+    lx, ly = width - 24 - 5 * 15 - 58, 24
+    out.append(f'<text class="m" x="{lx}" y="{ly - 4}">Less</text>')
+    for i in range(5):
+        cx = lx + 28 + i * 15
+        s_ = 4 + i * 2
+        out.append(f'<polygon class="a{i}" points="{pts((cx, ly - s_), (cx + 5, ly - s_ + 2), (cx + 5, ly + 2), (cx, ly))}"/>'
+                   f'<polygon class="c{i}" points="{pts((cx + 5, ly - s_ + 2), (cx + 10, ly - s_), (cx + 10, ly), (cx + 5, ly + 2))}"/>'
+                   f'<polygon class="t{i}" points="{pts((cx, ly - s_), (cx + 5, ly - s_ - 2), (cx + 10, ly - s_), (cx + 5, ly - s_ + 2))}"/>')
+    out.append(f'<text class="m" x="{lx + 28 + 5 * 15}" y="{ly - 4}">More</text>')
     out.append("</svg>")
     return "\n".join(out)
 
