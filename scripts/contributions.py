@@ -100,9 +100,10 @@ def render(cal):
            ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:10px;fill:#57606a}",
            ".ed{fill:none;stroke-width:.7;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.16}",
            ".glow{filter:none}",
-           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}",
+           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .6s cubic-bezier(.2,.8,.2,1) both}",
            "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
            "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
+           "".join(f".f{i}{{fill:url(#gt{i})}}.l{i}{{fill:url(#ga{i})}}.r{i}{{fill:url(#gc{i})}}" for i in range(NL)),
            theme_css(LIGHT_TOP, LIGHT_BASE, .55),
            "@media (prefers-color-scheme:dark){.h{fill:#e6edf3}.m{fill:#8b949e}.sh{fill:#000;opacity:.55}"
            ".glow{filter:url(#glow)}" + theme_css(DARK_TOP, DARK_BASE, .35) + "}"]
@@ -121,7 +122,7 @@ def render(cal):
         return (ox + x * WV[0] + y * DV[0], oy + x * WV[1] + y * DV[1] - up)
 
     def pts(*ps):
-        return " ".join(f"{px:.1f},{py:.1f}" for px, py in ps)
+        return " ".join(f"{px:.1f},{py:.1f}".replace(".0,", ",").removesuffix(".0") for px, py in ps)
 
     # Shadow and base slab under the whole grid.
     a0, a1, a2, a3 = at(0, 0), at(nw, 0), at(nw, 7), at(0, 7)
@@ -137,12 +138,10 @@ def render(cal):
         p, pw, pd, pwd = at(x0, y0, h), at(x1, y0, h), at(x0, y1, h), at(x1, y1, h)
         fd, fwd, fw = at(x0, y1), at(x1, y1), at(x1, y0)
         cls = "g" + (" glow" if lvl >= NL - 2 else "")
-        attr = f' class="{cls}" style="animation-delay:{x * 22 + y * 8}ms"' if n else ""
-        out.append(f'<g{attr}><title>{n} contribution{"s" if n != 1 else ""} on {d.isoformat()}</title>'
-                   f'<polygon fill="url(#ga{lvl})" points="{pts(pd, pwd, fwd, fd)}"/>'
-                   f'<polygon fill="url(#gc{lvl})" points="{pts(pw, pwd, fwd, fw)}"/>'
-                   f'<polygon fill="url(#gt{lvl})" points="{pts(p, pw, pwd, pd)}"/>'
-                   f'<polyline class="ed e{lvl}" points="{pts(pd, p, pw)}"/></g>')
+        attr = f' class="{cls}" style="animation-delay:{x * 8 + y * 4}ms"' if n else ""
+        body = (f'<path class="l{lvl}" d="M{pts(pd, pwd, fwd, fd)}z"/><path class="r{lvl}" d="M{pts(pw, pwd, fwd, fw)}z"/>'
+                f'<path class="f{lvl}" d="M{pts(p, pw, pwd, pd)}z"/><path class="ed e{lvl}" d="M{pts(pd, p, pw)}"/>')
+        out.append(f'<g{attr}>{body}</g>' if n else body)
 
     # Month names printed along the slab's front edge.
     angle = math.degrees(math.atan2(WV[1], WV[0]))
@@ -235,6 +234,91 @@ def render_stats(cal):
     return "\n".join(out)
 
 
+def fetch_languages(login, token):
+    """Bytes of code per language across the user's own public, non-fork repos."""
+    def get(path):
+        req = urllib.request.Request("https://api.github.com/" + path, headers={
+            "Authorization": f"bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "contrib-graph"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    totals = {}
+    for page in range(1, 6):
+        repos = get(f"users/{login}/repos?type=owner&per_page=100&page={page}")
+        for repo in repos:
+            if repo["fork"] or repo["archived"]:
+                continue
+            for lang, n in get(f"repos/{repo['full_name']}/languages").items():
+                totals[lang] = totals.get(lang, 0) + n
+        if len(repos) < 100:
+            break
+    return totals
+
+
+def render_languages(totals, top=7):
+    """Top languages as 3D bars on a slab, same palette and shading as the calendar."""
+    ranked = sorted(totals.items(), key=lambda kv: -kv[1])
+    whole = sum(totals.values()) or 1
+    bars = ranked[:top]
+    rest = sum(n for _, n in ranked[top:])
+    if rest:
+        bars.append(("Other", rest))
+    k = len(bars)
+    wv, dv, gap = (78.0, 14.0), (-26.0, 26.0), 0.22
+    maxh = 150
+    peak = max(n for _, n in bars)
+    ox, oy = 50 - dv[0], 40 + maxh
+    width = int(ox + k * wv[0] + 40)
+    height = int(oy + k * wv[1] + dv[1] + SLAB + 64)
+
+    def at(x, y, up=0.0):
+        return (ox + x * wv[0] + y * dv[0], oy + x * wv[1] + y * dv[1] - up)
+
+    def pts(*ps):
+        return " ".join(f"{px:.1f},{py:.1f}" for px, py in ps)
+
+    css = ["svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}",
+           ".h{font-size:14px;font-weight:600;fill:#24292f}.m{font-size:12px;fill:#57606a}.p{font-size:12px;font-weight:600;fill:#24292f}",
+           ".ed{fill:none;stroke-width:.8;stroke-linejoin:round}.sh{fill:#1f2328;opacity:.16}",
+           ".g{transform-box:fill-box;transform-origin:50% 100%;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}",
+           "@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}",
+           "@media (prefers-reduced-motion:reduce){.g{animation:none}}",
+           "".join(f".f{i}{{fill:url(#gt{i})}}.l{i}{{fill:url(#ga{i})}}.r{i}{{fill:url(#gc{i})}}" for i in range(NL)),
+           theme_css(LIGHT_TOP, LIGHT_BASE, .55),
+           "@media (prefers-color-scheme:dark){.h,.p{fill:#e6edf3}.m{fill:#8b949e}.sh{fill:#000;opacity:.55}"
+           + theme_css(DARK_TOP, DARK_BASE, .35) + "}"]
+    defs = ['<filter id="soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>']
+    for i in range(NL):
+        defs.append(f'<linearGradient id="gt{i}" x1="0" y1="0" x2="1" y2="1"><stop class="u{i}" offset="0"/><stop class="v{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="ga{i}" x1="0" y1="0" x2="0" y2="1"><stop class="w{i}" offset="0"/><stop class="x{i}" offset="1"/></linearGradient>'
+                    f'<linearGradient id="gc{i}" x1="0" y1="0" x2="0" y2="1"><stop class="y{i}" offset="0"/><stop class="z{i}" offset="1"/></linearGradient>')
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Languages: '
+           + ", ".join(f"{name} {n / whole:.0%}" for name, n in bars) + '">',
+           f"<style>{''.join(css)}</style>", f"<defs>{''.join(defs)}</defs>",
+           '<text class="h" x="24" y="24">Languages in my repositories</text>']
+    a0, a1, a2, a3 = at(0, 0), at(k, 0), at(k, 1), at(0, 1)
+    down = lambda q, d=SLAB: (q[0], q[1] + d)
+    out.append(f'<polygon class="sh" filter="url(#soft)" points="{pts(down(a0, 14), down(a1, 14), down(a2, 16), down(a3, 16))}"/>')
+    out.append(f'<polygon class="bf" points="{pts(a3, a2, down(a2), down(a3))}"/>')
+    out.append(f'<polygon class="bs" points="{pts(a1, a2, down(a2), down(a1))}"/>')
+    out.append(f'<polygon class="bt" points="{pts(a0, a1, a2, a3)}"/>')
+    for x, (name, n) in enumerate(bars):
+        share = n / whole
+        h = 6 + (n / peak) * (maxh - 6)
+        lvl = max(2, NL - 1 - x) if name != "Other" else 1
+        x0, y0, x1, y1 = x + gap, gap, x + 1 - gap, 1 - gap
+        p, pw, pd, pwd = at(x0, y0, h), at(x1, y0, h), at(x0, y1, h), at(x1, y1, h)
+        fd, fwd, fw = at(x0, y1), at(x1, y1), at(x1, y0)
+        out.append(f'<g class="g" style="animation-delay:{x * 70}ms">'
+                   f'<path class="l{lvl}" d="M{pts(pd, pwd, fwd, fd)}z"/><path class="r{lvl}" d="M{pts(pw, pwd, fwd, fw)}z"/>'
+                   f'<path class="f{lvl}" d="M{pts(p, pw, pwd, pd)}z"/><path class="ed e{lvl}" d="M{pts(pd, p, pw)}"/></g>')
+        cx, cy = at(x + .5, .5, h)
+        out.append(f'<text class="p" x="{cx:.1f}" y="{cy - 10:.1f}" text-anchor="middle">{share:.0%}</text>' if share >= .005 else "")
+        lx, ly = at(x + .5, 1)
+        out.append(f'<text class="m" x="{lx:.1f}" y="{ly + SLAB + 18:.1f}" text-anchor="middle">{name}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 if __name__ == "__main__":
     user, token = os.environ["GH_USER"], os.environ["GH_TOKEN"]
     path = sys.argv[1] if len(sys.argv) > 1 else "assets/contributions.svg"
@@ -243,4 +327,6 @@ if __name__ == "__main__":
     open(path, "w").write(render(cal))
     stats = os.path.join(os.path.dirname(path) or ".", "stats.svg")
     open(stats, "w").write(render_stats(cal))
-    print("wrote", path, stats)
+    langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
+    open(langs, "w").write(render_languages(fetch_languages(user, token)))
+    print("wrote", path, stats, langs)
