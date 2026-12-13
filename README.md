@@ -22,6 +22,9 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
   <img src="https://now-card-phi.vercel.app/ship.svg" alt="Shipping streak: days in a row with public commits, pull requests, reviews or issues" width="804" />
 </picture>
 
-<img src="assets/stats.svg" alt="Last 12 months: contributions, day streak, best streak, pull requests, code reviews and issues" width="400" />
+<picture>
+  <source media="(max-width: 600px)" srcset="https://now-card-phi.vercel.app/stats.svg?layout=narrow" />
+  <img src="https://now-card-phi.vercel.app/stats.svg" alt="Last 12 months: contributions, active days, busiest day and month, and counts by type" width="804" />
+</picture>
 
 </div>
