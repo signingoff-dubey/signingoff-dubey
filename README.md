@@ -17,4 +17,6 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 
 <img src="assets/areas.svg" alt="Areas of work and the tools I use in each" width="400" /> <img src="assets/languages.svg" alt="Languages in my repositories" width="400" />
 
+<img src="assets/stats.svg" alt="Last 12 months: contributions, day streak, best streak, pull requests, code reviews and issues" width="400" />
+
 </div>

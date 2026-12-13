@@ -208,6 +208,30 @@ PANEL = (".bx{fill:#ffffff;stroke:#d0d7de}.k{font-size:13px;fill:#57606a}.v{font
 FONT = "svg{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}"
 
 
+def render_stats(cal):
+    """400 px panel, so it sits beside the Doing now card on desktop and fills a phone screen."""
+    best, cur = streaks(cal)
+    c = cal["counts"]
+    cells = [(f"{cal['totalContributions']:,}", "Contributions"), (str(cur[0]), "Day streak"), (str(best[0]), "Best streak"),
+             (f"{c['totalPullRequestContributions']:,}", "Pull requests"), (f"{c['totalPullRequestReviewContributions']:,}", "Code reviews"),
+             (f"{c['totalIssueContributions']:,}", "Issues")]
+    W, H = 400, 176
+    label = ", ".join(f"{k.lower()} {v}" for v, k in cells)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{label}">',
+           f"<style>{FONT}{PANEL}</style>",
+           f'<rect class="bx" x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="16"/>',
+           '<text class="k" x="20" y="31">Last 12 months</text>',
+           f'<text class="k" x="{W - 20}" y="31" text-anchor="end">{fmt(cur[1], cur[2]) if cur[0] else ""}</text>']
+    cw = (W - 40) / 3
+    for i, (v, k) in enumerate(cells):
+        x, y = 20 + (i % 3) * cw, 72 + (i // 3) * 64
+        out.append(f'<text class="v" x="{x:.0f}" y="{y}">{v}</text>')
+        out.append(f'<text class="s" x="{x:.0f}" y="{y + 20}">{k}</text>')
+    out.append(f'<line class="rule" x1="20" y1="108" x2="{W - 20}" y2="108"/>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
 def fetch_year(login, token, year):
     """Calendar of one calendar year (Jan 1 to Dec 31)."""
     q = """query($login: String!, $from: DateTime!, $to: DateTime!) {
@@ -549,6 +573,7 @@ if __name__ == "__main__":
     recent = {**cal, "weeks": cal["weeks"][-26:]}
     open(os.path.join(os.path.dirname(path) or ".", "contributions-compact.svg"), "w").write(
         render(recent, wv=(13.0, 3.4), dv=(-6.5, 7.6), maxh=58))
+    open(os.path.join(os.path.dirname(path) or ".", "stats.svg"), "w").write(render_stats(cal))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
     open(langs, "w").write(render_languages(fetch_languages(user, token)))
     open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(fetch_areas(user, token)))
