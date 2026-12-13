@@ -551,7 +551,12 @@ if __name__ == "__main__":
         render(recent, wv=(13.0, 3.4), dv=(-6.5, 7.6), maxh=58))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
     open(langs, "w").write(render_languages(fetch_languages(user, token)))
-    open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(fetch_areas(user, token)))
+    areas = fetch_areas(user, token)
+    open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(areas))
+    # The live last-12-months card draws its radar chart from this file.
+    whole = sum(areas.values()) or 1
+    with open(os.path.join(os.path.dirname(path) or ".", "areas.json"), "w") as f:
+        json.dump({k: round(v / whole, 4) for k, v in areas.items()}, f, indent=1)
     for key, label in BUTTONS:
         open(os.path.join(os.path.dirname(path) or ".", f"btn-{key}.svg"), "w").write(render_button(label))
     print("wrote", path, langs)
