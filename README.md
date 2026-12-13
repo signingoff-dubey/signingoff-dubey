@@ -8,7 +8,7 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 
 <div align="center">
 
-<img src="https://now-card-phi.vercel.app/now.svg" alt="What I am doing now: working, YouTube, Netflix" width="400" /> <a href="https://now-card-phi.vercel.app/go/now"><img src="https://now-card-phi.vercel.app/spotify.svg" alt="Spotify: now playing and monthly recap" width="400" /></a>
+<img src="https://now-card-phi.vercel.app/now.svg" alt="What I am doing now: working, YouTube, Netflix and other streaming" width="400" /> <a href="https://now-card-phi.vercel.app/go/now"><img src="https://now-card-phi.vercel.app/spotify.svg" alt="Spotify: now playing and monthly recap" width="400" /></a>
 
 <picture>
   <source media="(max-width: 600px)" srcset="assets/contributions-compact.svg" />
@@ -16,6 +16,11 @@ I build privacy-first Android apps at [Hearthborn Studios](https://hearthbornstu
 </picture>
 
 <img src="assets/areas.svg" alt="Areas of work and the tools I use in each" width="400" /> <img src="assets/languages.svg" alt="Languages in my repositories" width="400" />
+
+<picture>
+  <source media="(max-width: 600px)" srcset="https://now-card-phi.vercel.app/ship.svg?layout=narrow" />
+  <img src="https://now-card-phi.vercel.app/ship.svg" alt="Shipping streak: days in a row with public commits, pull requests, reviews or issues" width="804" />
+</picture>
 
 <img src="assets/stats.svg" alt="Last 12 months: contributions, day streak, best streak, pull requests, code reviews and issues" width="400" />
 
