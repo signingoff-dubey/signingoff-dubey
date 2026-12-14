@@ -6,7 +6,22 @@ Reads GH_TOKEN and GH_USER from the environment and writes assets/contributions.
 With a personal access token that has read:user, private contributions are included
 when the profile setting "Private contributions" is on.
 """
-import json, os, sys, urllib.request
+import json, os, sys, time, urllib.error, urllib.request
+
+
+def urlopen(req, timeout=30):
+    """urlopen with retries: GitHub answers 502/503 now and then, and one such
+    reply used to fail the whole run, leaving every chart stale."""
+    for attempt in range(4):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code < 500 and e.code != 429 or attempt == 3:
+                raise
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == 3:
+                raise
+        time.sleep(5 * 2 ** attempt)
 from datetime import date, datetime, timedelta
 
 QUERY = """query($login: String!) {
@@ -31,7 +46,7 @@ def fetch(login, token):
         data=json.dumps({"query": QUERY, "variables": {"login": login}}).encode(),
         headers={"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "contrib-graph"},
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urlopen(req, timeout=30) as r:
         body = json.load(r)
     if "errors" in body or not body.get("data", {}).get("user"):
         sys.exit(f"GraphQL error: {body.get('errors') or 'user not found'}")
@@ -219,7 +234,7 @@ def fetch_year(login, token, year):
                                                     "to": f"{year}-12-31T23:59:59Z"}}).encode(),
         headers={"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "contrib-graph"},
     )
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urlopen(req, timeout=30) as r:
         body = json.load(r)
     return body["data"]["user"]["contributionsCollection"]["contributionCalendar"]
 
@@ -318,7 +333,7 @@ def fetch_languages(login, token):
     def get(path):
         req = urllib.request.Request("https://api.github.com/" + path, headers={
             "Authorization": f"bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "contrib-graph"})
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urlopen(req, timeout=30) as r:
             return json.load(r)
     totals = {}
     for page in range(1, 6):
@@ -430,7 +445,7 @@ def fetch_areas(login, token):
     def get(path):
         req = urllib.request.Request("https://api.github.com/" + path, headers={
             "Authorization": f"bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "contrib-graph"})
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urlopen(req, timeout=30) as r:
             return json.load(r)
     since = (date.today() - timedelta(days=365)).isoformat() + "T00:00:00Z"
     totals = {}
@@ -550,13 +565,24 @@ if __name__ == "__main__":
     open(os.path.join(os.path.dirname(path) or ".", "contributions-compact.svg"), "w").write(
         render(recent, wv=(13.0, 3.4), dv=(-6.5, 7.6), maxh=58))
     langs = os.path.join(os.path.dirname(path) or ".", "languages.svg")
-    open(langs, "w").write(render_languages(fetch_languages(user, token)))
-    areas = fetch_areas(user, token)
-    open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(areas))
-    # The live last-12-months card draws its radar chart from this file.
-    whole = sum(areas.values()) or 1
-    with open(os.path.join(os.path.dirname(path) or ".", "areas.json"), "w") as f:
-        json.dump({k: round(v / whole, 4) for k, v in areas.items()}, f, indent=1)
+    # The graph above is already written; a failure in a later chart keeps
+    # that chart's previous file instead of discarding the whole run.
+    failed = []
+    try:
+        open(langs, "w").write(render_languages(fetch_languages(user, token)))
+    except Exception as e:
+        failed.append(f"languages: {e}")
+    try:
+        areas = fetch_areas(user, token)
+        open(os.path.join(os.path.dirname(path) or ".", "areas.svg"), "w").write(render_areas(areas))
+        # The live last-12-months card draws its radar chart from this file.
+        whole = sum(areas.values()) or 1
+        with open(os.path.join(os.path.dirname(path) or ".", "areas.json"), "w") as f:
+            json.dump({k: round(v / whole, 4) for k, v in areas.items()}, f, indent=1)
+    except Exception as e:
+        failed.append(f"areas: {e}")
     for key, label in BUTTONS:
         open(os.path.join(os.path.dirname(path) or ".", f"btn-{key}.svg"), "w").write(render_button(label))
     print("wrote", path, langs)
+    for f in failed:
+        print("::warning::kept the previous", f)
