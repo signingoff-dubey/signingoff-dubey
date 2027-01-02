@@ -750,6 +750,7 @@
 <text class="yr" x="60" y="288" text-anchor="end">2027</text>
 <text class="yc" x="60" y="303" text-anchor="end">0</text>
 <path class="f0" d="M81.6,279.1 91.4,280.9 86.9,285.5 77.1,283.7z"/>
+<path class="f0" d="M76.1,284.7 85.9,286.5 81.4,291.1 71.6,289.3z"/>
 <text class="m" transform="translate(72.0,312.6) rotate(10.4)">Jan</text>
 <text class="m" transform="translate(132.0,323.6) rotate(10.4)">Feb</text>
 <text class="m" transform="translate(180.0,332.4) rotate(10.4)">Mar</text>
